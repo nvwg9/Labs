@@ -205,8 +205,9 @@ static void RunMainMenu(Clinic clinic)
         Console.WriteLine("║  8. Аналітика      — статистика, сортування  ║");
         Console.WriteLine("║  9. Плани лікування — рефлексія, атрибути    ║");
         Console.WriteLine("║  10. Файли         — лог, звіти, імпорт      ║");
-        Console.WriteLine("║  11. Розклад       — прийоми на день         ║");
-        Console.WriteLine("║  12. Тест масиву   — GrowablePatientManager  ║");
+        Console.WriteLine("║  11. Звіти         — LINQ-звіти              ║");
+        Console.WriteLine("║  12. Розклад       — прийоми на день         ║");
+        Console.WriteLine("║  13. Тест масиву   — GrowablePatientManager  ║");
         Console.WriteLine("║  0. Вийти                                    ║");
         Console.WriteLine("╚══════════════════════════════════════════════╝");
         Console.Write("Оберіть розділ: ");
@@ -247,6 +248,9 @@ static void RunMainMenu(Clinic clinic)
                 FilesMenu(clinic);
                 break;
             case "11":
+                ReportsMenu(clinic);
+                break;
+            case "12":
                 Console.Write("Введіть дату (рррр-мм-дд): ");
                 if (DateTime.TryParse(Console.ReadLine(), out DateTime selectedDate))
                 {
@@ -257,7 +261,7 @@ static void RunMainMenu(Clinic clinic)
                     Console.WriteLine("Некоректний формат дати.");
                 }
                 break;
-            case "12":
+            case "13":
                 TestGrowablePatientManager();
                 break;
             case "0":
@@ -598,6 +602,90 @@ static void FilesMenu(Clinic clinic)
                 clinic.Logger.LogInfo($"Імпорт CSV: імпортовано {importResult.Imported}, пропущено {importResult.Skipped}");
                 break;
             }
+            case "0":
+                return;
+            default:
+                Console.WriteLine("Невірний вибір. Спробуйте ще раз.");
+                break;
+        }
+    }
+}
+
+static void ReportsMenu(Clinic clinic)
+{
+    while (true)
+    {
+        Console.WriteLine("\n--- Меню «Звіти» ---");
+        Console.WriteLine("1. Спеціальності");
+        Console.WriteLine("2. Найзавантаженіший лікар");
+        Console.WriteLine("3. Пацієнти з кількома візитами");
+        Console.WriteLine("4. Топ-3 лікарів за виручкою");
+        Console.WriteLine("5. Чи є термінові записи");
+        Console.WriteLine("6. Активні спеціальності");
+        Console.WriteLine("7. Виручка по місяцях");
+        Console.WriteLine("0. Назад до головного меню");
+        Console.Write("Оберіть: ");
+
+        string? choice = Console.ReadLine();
+        Console.WriteLine();
+
+        switch (choice)
+        {
+            case "1":
+                foreach (SpecialityReport report in clinic.Reports.GetSpecialityStats())
+                {
+                    Console.WriteLine(report);
+                }
+                break;
+            case "2":
+                Console.WriteLine(clinic.Reports.FindBusiestDoctorName() ?? "немає лікарів");
+                break;
+            case "3":
+            {
+                Console.Write("Мінімальна кількість візитів: ");
+                if (!int.TryParse(Console.ReadLine(), out int minVisits))
+                {
+                    Console.WriteLine("Некоректне число.");
+                    break;
+                }
+
+                bool found = false;
+                foreach (string name in clinic.Reports.GetPatientsWithMultipleVisits(minVisits))
+                {
+                    Console.WriteLine($"  {name}");
+                    found = true;
+                }
+
+                if (!found)
+                {
+                    Console.WriteLine("не знайдено");
+                }
+                break;
+            }
+            case "4":
+            {
+                int place = 1;
+                foreach (DoctorStats stats in clinic.Reports.GetTopEarners(3))
+                {
+                    Console.WriteLine($"  {place++}. {stats.FullName} — {stats.TotalRevenue:F2} грн");
+                }
+                break;
+            }
+            case "5":
+                Console.WriteLine(clinic.Reports.HasAnyUrgentAppointments() ? "Так" : "Ні");
+                break;
+            case "6":
+                foreach (Speciality speciality in clinic.Reports.GetActiveSpecialities())
+                {
+                    Console.WriteLine($"  {ClinicFormatter.FormatSpeciality(speciality)}");
+                }
+                break;
+            case "7":
+                foreach ((int year, int month, decimal total) in clinic.Reports.GetMonthlyRevenue())
+                {
+                    Console.WriteLine($"{year}/{month.ToString("D2")} — {total:F2} грн");
+                }
+                break;
             case "0":
                 return;
             default:
