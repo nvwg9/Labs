@@ -17,43 +17,25 @@ public class AnalyticsManager
 
     public IEnumerable<DoctorStats> ComputeDoctorStats()
     {
-        foreach (Doctor doctor in _doctors.GetAll())
+        Appointment[] all = _appointments.GetAll();
+
+        return _doctors.GetAll().Select(d =>
         {
-            Appointment[] appointments = _appointments.GetByDoctor(doctor.Id);
-            decimal revenue = 0m;
-            DateTime last = DateTime.MinValue;
-
-            foreach (Appointment appointment in appointments)
-            {
-                revenue += appointment.GetCost();
-                if (appointment.ScheduledAt > last)
-                {
-                    last = appointment.ScheduledAt;
-                }
-            }
-
-            yield return new DoctorStats(doctor.Id, doctor.FullName, appointments.Length, revenue, last);
-        }
+            Appointment[] own = all.Where(a => a.DoctorId == d.Id).ToArray();
+            DateTime last = own.Any() ? own.Max(a => a.ScheduledAt) : DateTime.MinValue;
+            return new DoctorStats(d.Id, d.FullName, own.Count(), own.Sum(a => a.GetCost()), last);
+        });
     }
 
     public IEnumerable<PatientStats> ComputePatientStats()
     {
-        foreach (Patient patient in _patients.GetAll())
+        Appointment[] all = _appointments.GetAll();
+
+        return _patients.GetAll().Select(p =>
         {
-            Appointment[] appointments = _appointments.GetByPatient(patient.Id);
-            decimal spent = 0m;
-            DateTime last = DateTime.MinValue;
-
-            foreach (Appointment appointment in appointments)
-            {
-                spent += appointment.GetCost();
-                if (appointment.ScheduledAt > last)
-                {
-                    last = appointment.ScheduledAt;
-                }
-            }
-
-            yield return new PatientStats(patient.Id, patient.FullName, appointments.Length, spent, last);
-        }
+            Appointment[] own = all.Where(a => a.PatientId == p.Id).ToArray();
+            DateTime last = own.Any() ? own.Max(a => a.ScheduledAt) : DateTime.MinValue;
+            return new PatientStats(p.Id, p.FullName, own.Count(), own.Sum(a => a.GetCost()), last);
+        });
     }
 }
